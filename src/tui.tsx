@@ -1,6 +1,7 @@
 /** @jsxImportSource @opentui/solid */
 import type { TuiPlugin, TuiPluginApi, TuiPluginModule } from "@opencode-ai/plugin/tui"
 import { attendanceDays, type AttendanceDay } from "./attendance"
+import { githubActivityTimestamps } from "./github"
 
 function ActivityStrip(props: {
   api: TuiPluginApi
@@ -55,10 +56,14 @@ function ActivityRow(props: {
   )
 }
 
-const tui: TuiPlugin = async (api) => {
+const tui: TuiPlugin = async (api, options) => {
   const now = new Date()
+  const githubUser =
+    typeof options?.githubUser === "string" && options.githubUser.trim().length > 0
+      ? options.githubUser.trim()
+      : undefined
   const start = new Date(now.getFullYear(), now.getMonth(), now.getDate() - 29).getTime()
-  const [sessions, projectID] = await Promise.all([
+  const [sessions, projectID, github] = await Promise.all([
     api.client.experimental.session
       .list({ start, roots: true, limit: 1000, archived: true })
       .then((result) => result.data ?? [])
@@ -67,6 +72,9 @@ const tui: TuiPlugin = async (api) => {
       .current()
       .then((result) => result.data?.id)
       .catch(() => undefined),
+    githubUser
+      ? githubActivityTimestamps({ user: githubUser, now, kv: api.kv }).catch(() => [] as number[])
+      : Promise.resolve([] as number[]),
   ])
   const overall = sessions.map((session) => session.time.created)
   const project = sessions
@@ -90,6 +98,7 @@ const tui: TuiPlugin = async (api) => {
             </box>
             <ActivityRow api={api} label="OpenCode" timestamps={overall} now={now} />
             <ActivityRow api={api} label="This project" timestamps={project} now={now} />
+            {githubUser ? <ActivityRow api={api} label="GitHub" timestamps={github} now={now} /> : null}
           </box>
         )
       },

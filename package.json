@@ -4,6 +4,10 @@
   "description": "GitHub-style OpenCode and project check-in calendars for the OpenCode home screen.",
   "type": "module",
   "license": "MIT",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/SaM13997/opencode-productivity-tracker.git"
+  },
   "files": [
     "src"
   ],
